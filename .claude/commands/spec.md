@@ -9,7 +9,11 @@ $ARGUMENTS
 
 Plan the product. **Write no application code in this step.**
 
-1. If something blocks the plan, ask me at most 3 short questions, then stop and wait.
+0. If `/grill-with-docs` ran earlier in this conversation, its answers are **decisions**: carry each one into
+   the spec precisely (numbers, defaults, ordering, the explicit "no"s). Don't soften them into vague prose.
+   Use the terms from `GLOSSARY.md` for entities, fields and UI copy, and respect `docs/adr/` if they exist.
+   Questions the grilling left open become stated assumptions.
+1. If something still blocks the plan, ask me at most 3 short questions, then stop and wait.
    Otherwise state your assumptions in the spec and continue.
 2. Write `docs/SPEC.md` from `docs/SPEC.template.md`. Keep it to one screen:
    - the main journey as 3–6 concrete steps (the demo script)

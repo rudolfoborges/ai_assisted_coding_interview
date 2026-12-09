@@ -10,6 +10,8 @@ This file is a map. Read the linked doc when the task needs it, not up front.
 | What we are building and why | `docs/SPEC.md` (product), `docs/features.json` (slices + status) |
 | Where code goes, layer rules | `docs/ARCHITECTURE.md` |
 | Money, errors, validation, pagination, idempotency | `docs/CONVENTIONS.md` |
+| Domain vocabulary: use these words in code, API and UI | `GLOSSARY.md` (if present) |
+| Hard-to-reverse decisions and why | `docs/adr/` (if present) |
 | Decisions and progress so far | `docs/PROGRESS.md` |
 | A complete slice to copy | the `messages` feature (file list in `docs/ARCHITECTURE.md`) |
 

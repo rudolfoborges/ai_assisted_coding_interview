@@ -18,7 +18,8 @@ make help      # everything else (codegen, fmt, test, reset-db, verify)
 | `AGENTS.md` / `CLAUDE.md` | The agent's map: commands, layer rules, definition of done |
 | `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` | Where code goes; money, errors, validation, tests |
 | `docs/SPEC.template.md`, `docs/features.json`, `docs/PROGRESS.md` | Product spec, vertical slices with pass/fail status, decision log |
-| `.claude/` | Hooks (format on edit, quality gate on stop, state on session start), skills, subagents, `/spec` `/slice` `/wrap` |
+| `.claude/` | Hooks (format on edit, quality gate on stop, state on session start), skills, subagents, `/grill-with-docs` `/spec` `/slice` `/wrap` |
+| `.claude/skills/THIRD_PARTY_NOTICES.md` | Source, pinned commit and MIT license of the vendored [mattpocock/skills](https://github.com/mattpocock/skills) |
 | `docs/PLAYBOOK.md`, `docs/pesquisa-harness.md` | Interview playbook and the research behind this setup (pt-BR) |
 
 ## Project structure

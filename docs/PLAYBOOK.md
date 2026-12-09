@@ -25,14 +25,31 @@
 
 | Min | O que você faz | Prompt / comando |
 |---|---|---|
-| 0–6 | Faz perguntas ao entrevistador (quem é o usuário? qual a jornada principal? o que é "pronto"?). Diz em voz alta os cortes de escopo (MUST/SHOULD/WON'T) | `/spec <problema + suas decisões>` |
-| 6–9 | Lê o `SPEC.md` e o `features.json` em voz alta e ajusta a ordem das fatias (a mais arriscada primeiro, a demo sempre funcionando) | "Swap S2 and S3; S2 is a SHOULD." |
-| 9–38 | Uma fatia por vez. Enquanto o agente trabalha, narre os trade-offs. Leia o diff de cada fatia antes do commit | `/slice` (repetir) |
+| 0–5 | Cola o problema e deixa o agente te sabatinar. Responde cada rodada; quando a decisão for de produto, pergunta ao entrevistador. **No máximo 2 rodadas** | `/grill-with-docs <problema>` |
+| 5–8 | Na mesma conversa, transforma as respostas em spec e fatias. Diz em voz alta os cortes (MUST/SHOULD/WON'T) | `/spec Use the grilling answers.` |
+| 8–10 | Lê o `SPEC.md` e o `features.json` em voz alta e ajusta a ordem das fatias (a mais arriscada primeiro, a demo sempre funcionando) | "Swap S2 and S3; S2 is a SHOULD." |
+| 10–38 | Uma fatia por vez. Enquanto o agente trabalha, narre os trade-offs. Leia o diff de cada fatia antes do commit | `/slice` (repetir) |
 | 38–45 | Revisão e QA em paralelo; pede os edge cases do domínio (dinheiro, concorrência, idempotência) | `/wrap` |
 | 45–50 | Demo da jornada no navegador + resumo | ver "Fechamento" |
 
 **Regra de corte:** se aos 30 min a jornada principal ainda não estiver de ponta a ponta, corte as SHOULD
 e diga isso em voz alta. É melhor uma jornada completa e testada do que três pela metade.
+
+## O grill no tempo da entrevista
+
+`/grill-with-docs` junta duas skills do mattpocock: `grilling` faz perguntas em rodadas, cada uma com
+uma resposta recomendada, e `domain-modeling` grava o vocabulário em `GLOSSARY.md` e as decisões difíceis
+de reverter em `docs/adr/` enquanto a conversa acontece.
+
+- **Por que usar:** mostra Planning & Scoping e AI Collaboration logo no começo. O agente aponta as
+  ambiguidades, você decide, e o entrevistador vê as decisões virarem arquivos no repositório.
+- **Responder rápido:** "Yes to Q1, Q3. Q2: no, single currency (USD). Q4: ask later." Cada "yes" aceita a recomendação.
+- **Envolver o entrevistador:** "The agent is asking whether a declined transaction should count against
+  the limit. What would you expect?"
+- **Cortar a tempo:** a skill quer esvaziar todas as perguntas abertas, mas em 50 min não dá. Depois
+  de 2 rodadas: "Enough grilling: treat the open questions as assumptions." Em seguida, `/spec` **na mesma
+  conversa**, porque a maioria das respostas fica só no contexto, não nos arquivos.
+- **Ensaie** com os prompts do fim deste arquivo, para saber quantas perguntas cada rodada costuma trazer.
 
 ## Falas úteis enquanto o agente trabalha
 
