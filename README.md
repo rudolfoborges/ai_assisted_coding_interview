@@ -20,7 +20,7 @@ make help      # everything else (codegen, fmt, test, reset-db, verify)
 | `docs/SPEC.template.md`, `docs/features.json`, `docs/PROGRESS.md` | Product spec, vertical slices with pass/fail status, decision log |
 | `.claude/` | Hooks (format on edit, quality gate on stop, state on session start), skills, subagents, `/grill-with-docs` `/spec` `/slice` `/wrap` |
 | `.claude/skills/THIRD_PARTY_NOTICES.md` | Source, pinned commit and MIT license of the vendored [mattpocock/skills](https://github.com/mattpocock/skills) |
-| `docs/PLAYBOOK.md`, `docs/pesquisa-harness.md` | Interview playbook and the research behind this setup (pt-BR) |
+| `docs/PLAYBOOK.md` | Interview playbook (pt-BR) |
 
 ## Project structure
 
