@@ -14,7 +14,7 @@
 
 ## Antes de começar (nos 5 min de apresentação)
 
-1. Crie a branch da entrevista: `git switch -c entrevista harness-setup`
+1. Crie a branch da entrevista: `git switch -c entrevista main`
 2. Num terminal, suba os servidores: `make dev`
 3. Em outro terminal, abra o Claude Code na raiz do repositório: `claude`
 4. Deixe o navegador aberto em `http://localhost:3000`.
