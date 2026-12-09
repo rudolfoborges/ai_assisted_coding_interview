@@ -196,7 +196,7 @@ Testes e configurações que pegam erros do agente e dizem como corrigir.
 | Arquivo | Para quem | Para que serve |
 |---|---|---|
 | `docs/HARNESS.md` | Você | Este guia |
-| `docs/PLAYBOOK.md` | Você | Roteiro dos 50 min: checklist da véspera, fala de abertura apresentando o harness, linha do tempo com comandos, como usar o grill no tempo da entrevista, frases para narrar, recuperação de problemas, fechamento e prompts para ensaiar |
+| `docs/PLAYBOOK.md` | Você | Roteiro dos 50 min: checklist da véspera, preparação, fala de abertura apresentando o harness, roteiro passo a passo (comando, perguntas do agente e respostas prontas em cada passo), frases para narrar, recuperação de problemas, fechamento e prompts para ensaiar |
 | `docs/ARCHITECTURE.md` | Agente e você | Desenho do sistema, regras de camada, arquivos da fatia de referência `messages`, organização do frontend e tabela de decisões de MVP × produção |
 | `docs/CONVENTIONS.md` | Agente e `/code-review` | Padrões de API, envelope de erro e tabela de códigos, validação, tempo, testes e frontend (estados, formulários, textos, badges). É um dos "padrões do repo" do eixo Standards |
 | `docs/agents/issue-tracker.md`, `docs/agents/domain.md` | Skills | Configuração do fluxo de skills (seção 1) |

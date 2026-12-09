@@ -12,6 +12,14 @@
 - [ ] Dois terminais: um com `make dev`, outro com o Claude Code
 - [ ] Este playbook aberto em outra tela
 
+## Antes de começar (nos 5 min de apresentação)
+
+1. Crie a branch da entrevista: `git switch -c entrevista harness-setup`
+2. Num terminal, suba os servidores: `make dev`
+3. Em outro terminal, abra o Claude Code na raiz do repositório: `claude`
+4. Deixe o navegador aberto em `http://localhost:3000`.
+5. Em até 2 minutos, apresente o harness com a fala abaixo.
+
 ## Abertura (até 2 min dos 5 de apresentação)
 
 > "Before we start, a quick tour of how I set up my environment so the agent can work autonomously.
@@ -23,46 +31,67 @@
 > and a two-axis code review for each ticket. My harness is the sensors around that flow, plus Playwright
 > for the main journey in a real browser. My job is scoping, steering and reviewing."
 
-## Linha do tempo
+## Roteiro passo a passo
 
-| Min | O que você faz | Prompt / comando |
-|---|---|---|
-| 0–5 | Cola o problema e deixa o agente te sabatinar. Responde cada rodada; quando a decisão for de produto, pergunta ao entrevistador. **No máximo 2 rodadas** | `/grill-with-docs <problema>` |
-| 5–7 | Na mesma conversa, gera a spec em `.scratch/<feature>/spec.md`. Confirma as fronteiras de teste (seams) que ele propõe e diz em voz alta o que ficou fora de escopo | `/to-spec` |
-| 7–10 | Ainda na mesma conversa, quebra a spec em tickets. Ajusta granularidade e ordem (o mais arriscado primeiro, a demo sempre funcionando) e aprova | `/to-tickets` |
-| 10–40 | Um ticket por vez: limpa o contexto e implementa. O agente faz TDD, roda o check, commita e chama o `/code-review`. Narre os trade-offs e leia o review | `/clear` e depois `/implement .scratch/<feature>/issues/01-....md` |
-| 40–45 | Confere tudo e a jornada no navegador | `make verify` |
-| 45–50 | Demo da jornada no navegador + resumo | ver "Fechamento" |
+São **4 skills**, nesta ordem: `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement` (uma vez por ticket).
+O que mais importa: os passos 1 a 3 ficam na **mesma conversa**, e você limpa o contexto antes de cada ticket.
+
+### Passo 1 · 0–5 min · Entender o problema
+
+- **Digite:** `/grill-with-docs <cole o enunciado>`
+- **Faça:** o agente pergunta em rodadas, cada pergunta numerada e com uma resposta recomendada.
+  Responda numa linha só: "Yes to Q1, Q3. Q2: no auth for the MVP. Q4: ask later." Cada "yes" aceita a recomendação.
+- **Pergunta de produto:** devolva ao entrevistador: "The agent is asking whether someone on the waitlist
+  should get a spot automatically when one opens. What would you expect?"
+- **Termina quando:** depois da 2ª rodada, você digita "Enough grilling: treat the open questions as assumptions."
+  A skill quer responder todas as perguntas, mas em 50 minutos isso não cabe.
+- **Resultado:** as decisões ficam na conversa, os termos em `GLOSSARY.md` e as decisões difíceis de reverter em `docs/adr/`.
+- **Por que usar:** mostra Planning & Scoping e AI Collaboration logo no começo. O agente aponta as
+  ambiguidades, você decide, e o entrevistador vê as decisões virarem arquivos no repositório.
+
+### Passo 2 · 5–7 min · Escrever a spec (mesma conversa, **sem `/clear`**)
+
+- **Digite:** `/to-spec`
+- **Ele pergunta:** se as fronteiras de teste (seams) estão certas. Responda: "Yes: service functions and the
+  GraphQL operations the UI uses."
+- **Faça:** diga em voz alta o que ficou fora de escopo e por quê.
+- **Resultado:** `.scratch/<feature>/spec.md` com problema, solução, histórias de usuário, decisões e fora de escopo.
+- **Por que sem `/clear`:** a maioria das respostas do grill existe só na conversa, não nos arquivos.
+
+### Passo 3 · 7–10 min · Quebrar em tickets (mesma conversa)
+
+- **Digite:** `/to-tickets`
+- **Ele mostra:** a lista de tickets, cada um com os tickets que o bloqueiam, e pergunta se a granularidade está certa.
+- **Faça:** ajuste a ordem se precisar (o mais arriscado primeiro, a demo sempre funcionando) e diga "Approved".
+- **Resultado:** `.scratch/<feature>/issues/01-….md`, `02-….md` e assim por diante, cada um com critérios de aceite
+  e `**Status:** ready-for-agent`.
+
+### Passo 4 · 10–40 min · Construir, um ticket por vez
+
+1. **Digite** `/clear`. O hook de início de sessão mostra o próximo ticket:
+   `Next ticket: /implement .scratch/<feature>/issues/01-….md`
+2. **Digite** o `/implement` que o hook mostrou.
+3. **O agente:** escreve um teste que falha, implementa até passar e repete. O hook roda o `make check` sozinho.
+   Quando fica verde, marca o ticket como `done`, commita e chama o `/code-review`.
+4. **Ele pergunta:**
+   - quais seams testar → "The seams agreed in the spec."
+   - o ponto fixo do review → `HEAD~1` (o commit anterior ao do ticket).
+5. **Você:** narra os trade-offs (ver "Falas úteis") e lê o review, que vem em dois eixos: **Standards** (segue os
+   padrões do repo?) e **Spec** (faz o que o ticket pediu?).
+6. **Repita** a partir do `/clear` para o próximo ticket.
 
 **Regra de corte:** se aos 30 min a jornada principal ainda não estiver de ponta a ponta, pule os tickets
 que não são dela e diga isso em voz alta. É melhor uma jornada completa e testada do que três pela metade.
 
-## O grill no tempo da entrevista
+### Passo 5 · 40–45 min · Conferir
 
-`/grill-with-docs` junta duas skills do mattpocock: `grilling` faz perguntas em rodadas, cada uma com
-uma resposta recomendada, e `domain-modeling` grava o vocabulário em `GLOSSARY.md` e as decisões difíceis
-de reverter em `docs/adr/` enquanto a conversa acontece.
+- **Terminal:** `make verify` (lint, tipos, testes e Playwright).
+- **Navegador:** faça a jornada principal em `localhost:3000`, do jeito que vai mostrar na demo.
 
-- **Por que usar:** mostra Planning & Scoping e AI Collaboration logo no começo. O agente aponta as
-  ambiguidades, você decide, e o entrevistador vê as decisões virarem arquivos no repositório.
-- **Responder rápido:** "Yes to Q1, Q3. Q2: no auth for the MVP. Q4: ask later." Cada "yes" aceita a recomendação.
-- **Envolver o entrevistador:** "The agent is asking whether someone on the waitlist should get a spot
-  automatically when one opens. What would you expect?"
-- **Cortar a tempo:** a skill quer esvaziar todas as perguntas abertas, mas em 50 min não dá. Depois
-  de 2 rodadas: "Enough grilling: treat the open questions as assumptions." Em seguida, `/to-spec` **na mesma
-  conversa**, porque a maioria das respostas fica só no contexto, não nos arquivos.
+### Passo 6 · 45–50 min · Demo
 
-## Onde o fluxo para e espera você
-
-Cada parada mostra colaboração, mas custa tempo. Tenha a resposta pronta:
-
-| Skill | O que ela pergunta | Resposta rápida |
-|---|---|---|
-| `/to-spec` | Se as fronteiras de teste (seams) estão certas | "Yes: service functions and the GraphQL operations the UI uses." |
-| `/to-tickets` | Granularidade, bloqueios, juntar ou dividir tickets | "Approved" ou um ajuste em uma frase |
-| `/tdd` (dentro do `/implement`) | Quais seams testar antes do primeiro teste | "The seams agreed in the spec." |
-| `/code-review` (no fim do `/implement`) | O ponto fixo do diff | `HEAD~1` (o commit anterior ao do ticket) |
-- **Ensaie** com os prompts do fim deste arquivo, para saber quantas perguntas cada rodada costuma trazer.
+- Mostre a jornada no navegador e feche com a fala de "Fechamento": o que foi feito, as decisões principais
+  e o que falta para produção.
 
 ## Falas úteis enquanto o agente trabalha
 
@@ -97,6 +126,9 @@ Cada parada mostra colaboração, mas custa tempo. Tenha a resposta pronta:
 > If I had another hour: <next ticket>."
 
 ## Prompts para ensaiar (cronometre cada um)
+
+Cronometre cada passo do roteiro. Assim você descobre quantas perguntas cada rodada do grill costuma trazer
+e quanto tempo um `/implement` leva com o `/code-review` no fim.
 
 1. Inscrição em eventos com número máximo de vagas e lista de espera
 2. Pedidos de férias com fluxo de aprovação (submitted → approved/rejected)
