@@ -1,0 +1,72 @@
+[tool.poetry]
+name = "brex-interview-playground-backend"
+version = "0.1.0"
+description = "Brex Interview Playground Backend (Python)"
+authors = ["Interview Candidate"]
+packages = [{include = "app", from = "src"}]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.110.0"
+uvicorn = "^0.27.1"
+sqlalchemy = "^2.0.27"
+strawberry-graphql = {extras = ["fastapi"], version = "^0.278.1"}
+pydantic = {extras = ["email"], version = "^2.6.3"}
+alembic = "^1.13.1"
+python-dotenv = "^1.0.1"
+email-validator = "^2.1.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0.2"
+pytest-asyncio = "^0.23.5"
+mypy = "^1.8.0"
+ruff = "^0.17.6"
+httpx = "^0.29.0"
+pytest-cov = "^7.1.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F: pycodestyle + pyflakes, I: import order, B: bugbear, UP: pyupgrade,
+# SIM: simplifications, DTZ: naive datetimes, RUF: ruff-specific.
+select = ["E", "F", "I", "B", "UP", "SIM", "DTZ", "RUF"]
+ignore = [
+  "B008",  # FastAPI's Depends(...) in argument defaults is idiomatic
+  "RUF012",
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --strict-markers"
+filterwarnings = [
+  "ignore::DeprecationWarning:strawberry.*",
+  "ignore::PendingDeprecationWarning:starlette.*",
+]
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["*/seed.py"]
+
+[tool.coverage.report]
+skip_empty = true
+show_missing = true
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+packages = ["app"]
+plugins = ["pydantic.mypy", "strawberry.ext.mypy_plugin"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
