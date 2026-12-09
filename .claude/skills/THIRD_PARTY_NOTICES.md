@@ -1,9 +1,14 @@
 # Third-party skills
 
-`grill-with-docs/`, `grilling/` and `domain-modeling/` are copied unchanged from
-https://github.com/mattpocock/skills at commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`
-(the `agents/openai.yaml` files for Codex were left out). Update them by re-copying, not by editing,
-and keep interview-specific guidance in this repo's own files (`docs/PLAYBOOK.md`, `/spec`).
+Every skill in this folder is copied unchanged from https://github.com/mattpocock/skills at commit
+`1fffdf0c54d934d4cde43044cdf7477ec5284dfd` (the `agents/openai.yaml` files for Codex were left out):
+
+- `skills/engineering/`: `grill-with-docs`, `domain-modeling`, `to-spec`, `to-tickets`, `implement`, `tdd`,
+  `codebase-design`, `code-review`, `diagnosing-bugs`, `retro`, `setup-matt-pocock-skills`
+- `skills/productivity/`: `grilling`, `writing-for-agents`
+
+Update them by re-copying, not by editing. Repo-specific configuration lives in `docs/agents/` and the
+`## Agent skills` block of `CLAUDE.md`; interview guidance lives in `docs/PLAYBOOK.md`.
 
 ```
 MIT License

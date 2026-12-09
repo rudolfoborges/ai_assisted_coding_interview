@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// One spec per user journey from docs/SPEC.md. Prefer role/label selectors over CSS.
+// One spec per user journey from the spec in .scratch/<feature>/spec.md. Prefer role/label selectors over CSS.
 
 test.describe("messages journey", () => {
   test("user posts a message and sees it at the top of the list", async ({

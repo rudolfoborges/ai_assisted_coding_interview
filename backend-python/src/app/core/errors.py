@@ -45,7 +45,7 @@ class NotFoundError(DomainError):
 
 
 class ConflictError(DomainError):
-    """State conflict, e.g. a duplicate unique key or a reused idempotency key."""
+    """State conflict, e.g. a duplicate unique key."""
 
     status_code = status.HTTP_409_CONFLICT
     default_code = "conflict"

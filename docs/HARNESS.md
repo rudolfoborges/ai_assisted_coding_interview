@@ -1,18 +1,24 @@
 # Guia do harness
 
-Este documento lista tudo o que foi criado para o agente de código trabalhar sozinho neste repositório:
-comandos, skills, subagentes, hooks, permissões, sensores (testes que guiam o agente) e documentos.
+Este documento lista tudo o que o agente de código usa para trabalhar sozinho neste repositório:
+skills, hooks, permissões, sensores (testes que guiam o agente) e documentos.
 Para cada peça: **onde está**, **para que serve** e **quem a aciona**.
+
+O processo de trabalho vem pronto das skills públicas do [Matt Pocock](https://github.com/mattpocock/skills),
+copiadas sem alteração. O que é deste repositório são os **sensores em volta do processo**: hooks, `make check`,
+testes de arquitetura e Playwright. Assim cada escolha tem uma referência externa para justificar.
 
 ## Visão geral
 
 ```
-/grill-with-docs  →  /spec  →  /slice (uma fatia por vez, repete)  →  /wrap  →  demo
-   perguntas         SPEC.md      model → service → API → testes        review + QA
-   GLOSSARY.md       features.json → codegen → UI → e2e → commit         notas da demo
-   docs/adr/
+/grill-with-docs → /to-spec → /to-tickets → /clear → /implement <ticket> → (repete por ticket) → demo
+   perguntas        spec.md     issues/01..NN          /tdd (red → green)
+   GLOSSARY.md                  com bloqueios          make check (hook)
+   docs/adr/                                           commit + /code-review
+   └──────── mesma janela de contexto ────────┘
 
-Em todos os passos:  hooks (formatar, quality gate, estado da sessão)  +  make check / make e2e
+Quando quebra: /diagnosing-bugs        Depois de um ensaio: /retro
+Em todos os passos: hooks (formatar, quality gate, estado da sessão) + make check / make e2e
 ```
 
 O harness segue duas ideias da pesquisa:
@@ -24,19 +30,17 @@ O harness segue duas ideias da pesquisa:
 
 | Peça | Onde | Para que serve | Quem aciona |
 |---|---|---|---|
-| Mapa do agente | `AGENTS.md`, `CLAUDE.md` | Comandos, regras, definição de pronto | Lido automaticamente pelo agente |
-| `/grill-with-docs` | `.claude/skills/grill-with-docs/` | Sabatina sobre o problema + glossário e ADRs | Você (só manualmente) |
-| `/spec` | `.claude/commands/spec.md` | Gera `docs/SPEC.md` e as fatias em `features.json` | Você |
-| `/slice` | `.claude/commands/slice.md` | Implementa, testa e commita uma fatia | Você |
-| `/wrap` | `.claude/commands/wrap.md` | Review + QA antes da demo e notas da apresentação | Você |
-| `vertical-slice` | `.claude/skills/vertical-slice/` | Receita passo a passo de uma fatia completa | Agente (por contexto) ou `/vertical-slice` |
-| `money-ledger` | `.claude/skills/money-ledger/` | Padrões para dinheiro: centavos, débito atômico, ledger, idempotência | Agente (por contexto) ou `/money-ledger` |
-| `verify-ui` | `.claude/skills/verify-ui/` | Como verificar a UI como um usuário (Playwright) | Agente (por contexto) ou `/verify-ui` |
-| `grilling` | `.claude/skills/grilling/` | A sabatina em rodadas, com resposta recomendada | `/grill-with-docs` ou agente |
-| `domain-modeling` | `.claude/skills/domain-modeling/` | Escreve `GLOSSARY.md` e ADRs | `/grill-with-docs` ou agente |
-| `reviewer` | `.claude/agents/reviewer.md` | Code review cético, só leitura | `/wrap` ou o agente principal |
-| `qa` | `.claude/agents/qa.md` | Testa o produto como usuário e adversário | `/wrap` ou o agente principal |
-| Estado da sessão | `.claude/hooks/session-context.sh` | Resumo das fatias, commits e servidores | Hook `SessionStart` |
+| Mapa do agente | `AGENTS.md`, `CLAUDE.md` | Comandos, regras, definição de pronto, fluxo de skills | Lido automaticamente pelo agente |
+| Configuração das skills | `docs/agents/` | Onde ficam spec e tickets; como ler glossário e ADRs | Lido pelas skills |
+| `/grill-with-docs` | `.claude/skills/grill-with-docs/` | Sabatina sobre o problema + glossário e ADRs | Você |
+| `/to-spec` | `.claude/skills/to-spec/` | Transforma a conversa em `.scratch/<feature>/spec.md` | Você |
+| `/to-tickets` | `.claude/skills/to-tickets/` | Quebra a spec em tickets verticais com bloqueios | Você |
+| `/implement` | `.claude/skills/implement/` | Implementa um ticket com TDD, commita e revisa | Você |
+| `/tdd` | `.claude/skills/tdd/` | Ciclo red → green nas fronteiras combinadas | `/implement` ou agente |
+| `/code-review` | `.claude/skills/code-review/` | Review em 2 eixos (Standards e Spec) | `/implement`, agente ou você |
+| `/diagnosing-bugs` | `.claude/skills/diagnosing-bugs/` | Bug difícil: reproduzir antes de corrigir | Agente ou você |
+| `/retro` | `.claude/skills/retro/` | Sugere melhorias no harness depois de uma sessão | Você |
+| Estado da sessão | `.claude/hooks/session-context.sh` | Tickets com status, próximo ticket, commits e servidores | Hook `SessionStart` |
 | Formatar ao editar | `.claude/hooks/format-on-edit.sh` | Formata cada arquivo editado | Hook `PostToolUse` |
 | Quality gate | `.claude/hooks/check-on-stop.sh` | Roda `make check` e devolve as falhas ao agente | Hook `Stop` |
 | Permissões e hooks | `.claude/settings.json` | O que o agente pode rodar sem perguntar, o que é bloqueado | Claude Code |
@@ -48,94 +52,75 @@ O harness segue duas ideias da pesquisa:
 
 | Arquivo | Conteúdo |
 |---|---|
-| `AGENTS.md` | O **mapa**: stack, tabela "preciso de X → leia Y", comandos do `make`, fluxo de trabalho por fatia, definição de pronto, regras obrigatórias (dinheiro em centavos, regras só em `services/`, erros de domínio, UTC, hooks gerados) e pegadinhas. É curto de propósito, para não lotar o contexto. Funciona também no Cursor e no Codex, que leem `AGENTS.md`. |
-| `CLAUDE.md` | Importa o `AGENTS.md` (`@AGENTS.md`) e acrescenta o que é do Claude Code: como os hooks se comportam, quais comandos, skills e subagentes existem, e quando usar subagentes em paralelo. |
+| `AGENTS.md` | O **mapa**: stack, tabela "preciso de X → leia Y", comandos do `make`, fluxo por ticket, definição de pronto, regras obrigatórias (regras só em `services/`, erros de domínio, UTC, hooks gerados) e pegadinhas. É curto de propósito, para não lotar o contexto. Funciona também no Cursor e no Codex, que leem `AGENTS.md`. |
+| `CLAUDE.md` | Importa o `AGENTS.md` (`@AGENTS.md`) e acrescenta o que é do Claude Code: como os hooks se comportam, a ordem das skills e o bloco `## Agent skills` que as skills do mattpocock procuram. |
+| `docs/agents/issue-tracker.md` | O "issue tracker" é local: spec em `.scratch/<feature>/spec.md`, um arquivo por ticket em `.scratch/<feature>/issues/NN-*.md`, com uma linha `**Status:**` (`ready-for-agent` → `done`). |
+| `docs/agents/domain.md` | Como as skills leem `GLOSSARY.md` e `docs/adr/`: usar os termos do glossário e avisar quando algo contradiz um ADR. |
 
-## 2. Comandos (slash commands)
+Os dois arquivos de `docs/agents/` são o que a skill `setup-matt-pocock-skills` gera. Ela já foi aplicada
+(tracker local, um contexto só); rode `/setup-matt-pocock-skills` de novo só para trocar de tracker.
 
-Ficam em `.claude/commands/`. Você digita `/<nome> <argumentos>` no Claude Code.
+## 2. O fluxo de skills
 
-### `/grill-with-docs <problema>`
-- **Onde:** `.claude/skills/grill-with-docs/SKILL.md` (é uma skill, mas só roda quando você chama).
-- **Para que serve:** o agente te sabatina sobre o problema **em rodadas**. Cada pergunta vem numerada
-  e com uma resposta recomendada; responder "yes" aceita a recomendação. Fatos que ele consegue descobrir
-  sozinho (no código, no ambiente) ele não pergunta.
-  Enquanto a conversa anda, grava os termos do domínio em `GLOSSARY.md` e as decisões difíceis de reverter em `docs/adr/`.
-- **Como funciona:** o arquivo só delega para duas skills, `grilling` e `domain-modeling` (seção 3).
-- **Na entrevista:** no máximo 2 rodadas, depois `/spec` na mesma conversa (ver `docs/PLAYBOOK.md`).
+Todas vêm de [mattpocock/skills](https://github.com/mattpocock/skills), commit `1fffdf0`, licença MIT,
+**sem alteração**. A origem e a licença estão em `.claude/skills/THIRD_PARTY_NOTICES.md`. Para atualizar,
+copie de novo em vez de editar; ajustes deste repositório ficam em `docs/agents/`, `CLAUDE.md` e `PLAYBOOK.md`.
 
-### `/spec <problema + decisões>`
-- **Onde:** `.claude/commands/spec.md`
-- **Para que serve:** planejar sem escrever código. Gera `docs/SPEC.md` a partir de `docs/SPEC.template.md`, com:
-  - a jornada principal;
-  - o escopo em MUST / SHOULD / WON'T;
-  - o modelo de dados, a API e as regras com seus códigos de erro.
+As marcadas "só manual" têm `disable-model-invocation: true`: só rodam quando você digita o nome.
+As outras o agente também pode usar sozinho quando a descrição combina com a tarefa.
 
-  Também reescreve `docs/features.json` com 3 a 6 fatias verticais, cada uma com critérios de aceite e `"passes": false`.
-- Se o `/grill-with-docs` rodou antes, trata as respostas como decisões, usa os termos do `GLOSSARY.md` e respeita os ADRs.
-- Termina com um resumo curto e **espera sua aprovação**.
+### Planejar (na mesma janela de contexto)
 
-### `/slice [id] [instruções]`
-- **Onde:** `.claude/commands/slice.md`
-- **Para que serve:** implementar uma fatia de ponta a ponta. Sem id, pega a menor fatia com `"passes": false`.
-  1. Anuncia o plano em 2 ou 3 linhas.
-  2. Constrói seguindo a skill `vertical-slice`, e a `money-ledger` se a fatia movimenta dinheiro.
-  3. Roda `make check` e `make e2e`.
-  4. Marca `"passes": true`, registra a decisão em `PROGRESS.md` e commita `feat(<id>): ...`.
-
-### `/wrap [minutos restantes]`
-- **Onde:** `.claude/commands/wrap.md`
-- **Para que serve:** a passada antes da demo.
-  1. Roda os subagentes `reviewer` e `qa` em paralelo.
-  2. Corrige só o que é grave e cabe no tempo, com teste.
-  3. Garante `make verify` verde.
-  4. Atualiza o README e o `PROGRESS.md` (roteiro da demo, trade-offs, próximos passos de produção).
-  5. Commita e imprime um resumo de 3 frases para você falar.
-
-## 3. Skills
-
-Ficam em `.claude/skills/<nome>/SKILL.md`. O agente carrega uma skill sozinho quando a descrição combina
-com a tarefa, então o contexto só recebe o conteúdo quando ele é necessário. Você também pode chamar pelo nome (`/<nome>`).
-
-### Skills deste harness
-
-| Skill | Quando é usada | O que ensina |
-|---|---|---|
-| `vertical-slice` | Implementar uma fatia ou uma entidade, endpoint ou tela nova | Os 10 passos de uma fatia: enquadrar → model → schemas → service → testes → REST → GraphQL → codegen → UI → e2e → fechar (`features.json`, `PROGRESS.md`, commit). Aponta o arquivo da fatia `messages` para copiar em cada passo. |
-| `money-ledger` | Qualquer coisa com valor: contas, saldos, transações, cartões, limites, reembolsos | Centavos inteiros; débito atômico com `UPDATE ... WHERE balance_cents >= :amount`; ledger append-only; chave de idempotência; `CheckConstraint`; a lista de testes de borda; frases para explicar as escolhas na entrevista. |
-| `verify-ui` | Depois de qualquer mudança de UI, antes de marcar uma fatia como pronta | Escrever specs Playwright por jornada (seletores por papel, dados únicos), rodar e ler `error-context.md` quando falha, checar visualmente os estados e relatar o que foi ou não verificado. |
-
-### Skills de terceiros (mattpocock/skills)
-
-Copiadas **sem alteração** de [github.com/mattpocock/skills](https://github.com/mattpocock/skills) no commit
-`1fffdf0`, licença MIT. A origem e a licença estão em `.claude/skills/THIRD_PARTY_NOTICES.md`.
-Para atualizar, copie de novo em vez de editar. Ajustes para a entrevista ficam nos nossos arquivos (`/spec`, `PLAYBOOK.md`).
-
-| Skill | Arquivos | Para que serve |
-|---|---|---|
-| `grill-with-docs` | `SKILL.md` | Ponto de entrada do `/grill-with-docs`. Só chama `grilling` e `domain-modeling`. Tem `disable-model-invocation: true`: o agente nunca a usa por conta própria. |
-| `grilling` | `SKILL.md` | O método da sabatina: monta uma árvore de decisões, pergunta em rodadas só o que já dá para perguntar, sempre com recomendação, e espera a resposta. Fatos ele busca sozinho; as decisões são suas. |
-| `domain-modeling` | `SKILL.md`, `GLOSSARY-FORMAT.md`, `ADR-FORMAT.md` | Constrói a linguagem do domínio: questiona termos vagos, testa cenários de borda, confere com o código, grava `GLOSSARY.md` na hora e só cria ADR quando a decisão é difícil de reverter, surpreendente e fruto de um trade-off real. Os dois arquivos de formato definem os modelos do glossário e do ADR. |
-
-## 4. Subagentes
-
-Ficam em `.claude/agents/`. Cada um roda com contexto próprio e devolve só o resultado.
-
-| Subagente | Ferramentas | O que faz | O que devolve |
+| Skill | Invocação | O que faz | Onde para e espera você |
 |---|---|---|---|
-| `reviewer` | Read, Grep, Glob, Bash | Review cético do diff, **sem editar nada**. Procura, por prioridade: critério de aceite sem teste, erro de regra de negócio, integridade de dinheiro/dados, tratamento de erro, segurança, testes fracos, estados da UI. Ignora estilo. | Até 8 achados: severidade, arquivo:linha, cenário que falha, correção sugerida |
-| `qa` | Read, Grep, Glob, Bash, Write, Edit | Testa o produto como usuário e adversário: roda `make e2e`, cria specs para jornadas sem teste, testa bordas da API (0, máximo, saldo exato, 1 centavo a mais, repetição, ids inexistentes). Só escreve em `frontend/e2e/` e `backend-python/tests/`; **não corrige código**. | Passando / Bugs (com passos e teste que falha) / Não coberto |
+| `/grill-with-docs <problema>` | Só manual | Chama `grilling` e `domain-modeling`. Pergunta em rodadas, cada pergunta com uma resposta recomendada ("yes" aceita). Fatos ele descobre sozinho no código. Grava termos em `GLOSSARY.md` e decisões difíceis de reverter em `docs/adr/`. | A cada rodada |
+| `grilling` | Agente ou manual | O método da sabatina: árvore de decisões, pergunta só o que já dá para perguntar. | — |
+| `domain-modeling` | Agente ou manual | Questiona termos vagos e testa cenários de borda. Cria ADR só quando a decisão é difícil de reverter, surpreendente e fruto de um trade-off real. Formatos em `GLOSSARY-FORMAT.md` e `ADR-FORMAT.md`. | — |
+| `/to-spec` | Só manual | Sintetiza a conversa, sem perguntas novas: problema, solução, histórias de usuário, decisões de implementação e de teste, fora de escopo. Publica em `.scratch/<feature>/spec.md`. | Confirmar as fronteiras de teste (seams) |
+| `/to-tickets` | Só manual | Quebra a spec em tickets "tracer bullet": cada um atravessa todas as camadas, é demonstrável sozinho e declara quais tickets o bloqueiam. Um arquivo por ticket em `.scratch/<feature>/issues/`. | Aprovar granularidade e bloqueios |
 
-## 5. Hooks
+### Construir (um ticket por janela de contexto)
+
+| Skill | Invocação | O que faz | Onde para e espera você |
+|---|---|---|---|
+| `/implement <ticket>` | Só manual | Lê o ticket e a spec, implementa com `/tdd`, roda os testes, commita e chama `/code-review`; commita as correções. | O que `/tdd` e `/code-review` perguntam |
+| `tdd` | Agente ou manual | Um teste falhando → o mínimo para passar → repete. Testa só pelas interfaces públicas, nas fronteiras combinadas. Anti-padrões em `tests.md` e `mocking.md`. | Confirmar as fronteiras antes do primeiro teste |
+| `codebase-design` | Agente ou manual | Vocabulário de módulos "profundos" (interface pequena, muito comportamento atrás). O `tdd` consulta quando a forma da interface está em dúvida. | — |
+| `code-review` | Agente ou manual | Dois subagentes em paralelo. **Standards:** o diff segue `AGENTS.md`, `docs/CONVENTIONS.md` e `docs/ARCHITECTURE.md`? Mais uma lista de code smells do Fowler. **Spec:** faz o que o ticket pediu, sem faltar nem sobrar? | O ponto fixo do diff (`HEAD~1` para um ticket) |
+
+### Quando precisar
+
+| Skill | Invocação | O que faz |
+|---|---|---|
+| `diagnosing-bugs` | Agente ou manual | Primeiro monta um comando que reproduz o bug e fica vermelho; depois reduz o caso, levanta 3 a 5 hipóteses, instrumenta, corrige com teste de regressão e limpa os logs. |
+| `/retro` | Só manual | Depois de um ensaio, lê a sessão e sugere melhorias no harness por gravidade: navegação, checks automáticos, padrões de código, `AGENTS.md` enxuto, ferramentas. Usa `writing-for-agents`. |
+| `writing-for-agents` | Agente ou manual | Guia de como escrever `AGENTS.md`, `CLAUDE.md` e skills: ponteiros curtos, sem duplicação, sem instruções que não mudam o comportamento. |
+| `/setup-matt-pocock-skills` | Só manual | Gera `docs/agents/` e o bloco `## Agent skills`. Já aplicado. |
+
+### Higiene de contexto
+
+Seguindo o próprio repositório do Matt Pocock: grill, spec e tickets na **mesma** janela, porque a spec
+precisa do raciocínio da conversa, não de um resumo dele. Depois, `/clear` antes de cada `/implement`: o
+ticket e a spec bastam, e o hook de início de sessão mostra qual é o próximo ticket.
+
+## 3. Subagentes
+
+Não há subagentes próprios. O `/code-review` cria os dele (um por eixo) a cada execução.
+
+## 4. Hooks
 
 Os scripts ficam em `.claude/hooks/` e são registrados em `.claude/settings.json`. O Claude Code lê os hooks
 **quando a sessão começa**: depois de alterar um hook, abra uma sessão nova.
 
 ### `SessionStart` → `session-context.sh`
 - **Quando:** ao iniciar, retomar, limpar (`/clear`) ou compactar a sessão.
-- **O que faz:** imprime no contexto do agente, em ~15 linhas, o produto, a lista de fatias com `[x]`/`[ ]`,
-  a próxima fatia, os últimos 5 commits, quantos arquivos não foram commitados e se o backend e o frontend estão no ar.
-  Assim uma janela de contexto nova sabe onde a sessão parou.
+- **O que faz:** imprime no contexto do agente, em ~15 linhas:
+  - a spec e os tickets de `.scratch/*/issues/`, com `[x]` para `**Status:** done` e `[ ]` para o resto;
+  - o próximo ticket, já como comando (`Next ticket: /implement .scratch/.../02-....md`);
+  - os últimos 5 commits, quantos arquivos não foram commitados e se o backend e o frontend estão no ar.
+
+  Sem spec, lembra o fluxo (`/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement`). É o que torna
+  o `/clear` entre tickets seguro: a janela nova sabe onde a sessão parou.
 
 ### `PostToolUse` (Edit|Write) → `format-on-edit.sh`
 - **Quando:** depois de cada arquivo criado ou editado pelo agente.
@@ -159,7 +144,7 @@ Os scripts ficam em `.claude/hooks/` e são registrados em `.claude/settings.jso
 - **Custo:** ~0,1 s quando nada mudou; ~3 s só backend; ~7 s os dois.
 - **Desligar:** inicie o Claude Code com `HARNESS_SKIP_CHECK=1`, para explorar algo sem o gate.
 
-## 6. Permissões (`.claude/settings.json`)
+## 5. Permissões (`.claude/settings.json`)
 
 | Lista | Regras | Motivo |
 |---|---|---|
@@ -168,7 +153,7 @@ Os scripts ficam em `.claude/hooks/` e são registrados em `.claude/settings.jso
 
 Configurações pessoais vão em `.claude/settings.local.json`, que o git ignora.
 
-## 7. Makefile
+## 6. Makefile
 
 Todos os comandos rodam na raiz. `make help` lista tudo.
 
@@ -188,7 +173,7 @@ Todos os comandos rodam na raiz. `make help` lista tudo.
 | `make reset-db` | Apaga os SQLite locais (são recriados e populados no próximo start) |
 | `make clean` | Remove caches e artefatos de teste |
 
-## 8. Sensores no código
+## 7. Sensores no código
 
 Testes e configurações que pegam erros do agente e dizem como corrigir.
 
@@ -206,29 +191,28 @@ Testes e configurações que pegam erros do agente e dizem como corrigir.
 | `backend-python/pyproject.toml` | Regras do ruff (inclui bugbear e datetimes sem fuso), mypy com plugins do Pydantic e Strawberry, configuração do pytest e da cobertura. |
 | `frontend/eslint.config.js`, `frontend/.prettierignore` | ESLint com regras tipadas; ignora código gerado e artefatos. |
 
-## 9. Documentação (`docs/`)
+## 8. Documentação
 
 | Arquivo | Para quem | Para que serve |
 |---|---|---|
 | `docs/HARNESS.md` | Você | Este guia |
 | `docs/PLAYBOOK.md` | Você | Roteiro dos 50 min: checklist da véspera, fala de abertura apresentando o harness, linha do tempo com comandos, como usar o grill no tempo da entrevista, frases para narrar, recuperação de problemas, fechamento e prompts para ensaiar |
 | `docs/ARCHITECTURE.md` | Agente e você | Desenho do sistema, regras de camada, arquivos da fatia de referência `messages`, organização do frontend e tabela de decisões de MVP × produção |
-| `docs/CONVENTIONS.md` | Agente | Padrões de API, envelope de erro e tabela de códigos, validação, dinheiro, tempo, testes e frontend (estados, formulários, textos, badges) |
-| `docs/SPEC.template.md` | Agente (`/spec`) | Modelo de spec de uma tela: problema, jornada, MUST/SHOULD/WON'T, modelo de dados, API, regras e bordas, fora de escopo |
-| `docs/features.json` | Agente e hooks | Fatias verticais com critérios de aceite, testes e `passes`. Fonte do "próximo passo" do `/slice` e do hook de sessão |
-| `docs/PROGRESS.md` | Agente e você | Log curto de decisões e trade-offs por fatia; vira o roteiro da demo |
+| `docs/CONVENTIONS.md` | Agente e `/code-review` | Padrões de API, envelope de erro e tabela de códigos, validação, tempo, testes e frontend (estados, formulários, textos, badges). É um dos "padrões do repo" do eixo Standards |
+| `docs/agents/issue-tracker.md`, `docs/agents/domain.md` | Skills | Configuração do fluxo de skills (seção 1) |
 
-Criados durante o uso (ainda não existem):
+Criados durante o uso (ainda não existem), todos commitados com o código:
 
 | Arquivo | Quem cria | Conteúdo |
 |---|---|---|
-| `docs/SPEC.md` | `/spec` | A spec do produto da entrevista |
+| `.scratch/<feature>/spec.md` | `/to-spec` | A spec do produto da entrevista |
+| `.scratch/<feature>/issues/NN-*.md` | `/to-tickets` | Um ticket por arquivo: o que construir, bloqueios, status e critérios de aceite |
 | `GLOSSARY.md` (raiz) | `domain-modeling`, via `/grill-with-docs` | Vocabulário do domínio. Só termos, sem detalhes de implementação |
 | `docs/adr/NNNN-*.md` | `domain-modeling` | Decisões difíceis de reverter, com o porquê |
 
 Na raiz, o `README.md` traz o quick start e a tabela de arquivos do harness.
 
-## 10. Código de referência
+## 9. Código de referência
 
 O agente copia a fatia `messages`. A lista completa de arquivos, do model ao e2e, está em
 `docs/ARCHITECTURE.md`. Peças reaproveitáveis:
@@ -240,10 +224,10 @@ O agente copia a fatia `messages`. A lista completa de arquivos, do model ao e2e
   - `app/schemas/common.py`: `Page[T]`.
 - **Frontend:**
   - `src/components/ui/`: AppShell, Card, Button, InputField, SelectField, Badge, Alert, EmptyState, ErrorState, Skeleton.
-  - `src/lib/format.ts`: `formatMoney`, `parseMoneyToCents`, datas.
+  - `src/lib/format.ts`: datas (`formatDateTime`, `formatRelative`).
   - `src/lib/errors.ts`: mensagem e código de erro do Apollo.
 
-## 11. Arquivos de execução (ignorados pelo git)
+## 10. Arquivos de execução (ignorados pelo git)
 
 | Caminho | O que é |
 |---|---|
@@ -252,10 +236,12 @@ O agente copia a fatia `messages`. A lista completa de arquivos, do model ao e2e
 | `backend-python/.venv/`, `frontend/node_modules/` | Dependências |
 | `frontend/test-results/`, `playwright-report/` | Traces, screenshots e `error-context.md` de falhas do Playwright |
 
-## 12. Como evoluir o harness
+## 11. Como evoluir o harness
 
 - **O agente repetiu um erro:** primeiro, uma linha em `AGENTS.md` (guia). Se for grave ou voltar a acontecer,
   transforme em sensor: um teste em `test_architecture.py` ou uma regra de lint, sempre com mensagem de correção.
-- **Uma receita apareceu duas vezes:** vire uma skill em `.claude/skills/<nome>/SKILL.md`, com uma `description` que diga quando usar.
-- **Depois de cada ensaio:** anote no `PROGRESS.md` onde o agente travou e ajuste o guia ou o sensor correspondente.
-- **Mantenha o `AGENTS.md` curto:** detalhes vão para `docs/` e skills, carregados só quando necessários.
+- **Depois de cada ensaio:** rode `/retro` na mesma sessão. Erro mecânico vira check automático (lint, teste
+  de arquitetura); questão de julgamento vira uma linha em `docs/CONVENTIONS.md`, que o `/code-review` lê.
+- **Processo novo:** procure primeiro uma skill no repositório do mattpocock, em vez de escrever uma própria.
+  Copie sem editar e registre em `THIRD_PARTY_NOTICES.md`.
+- **Mantenha o `AGENTS.md` curto:** detalhes vão para `docs/`, carregados só quando necessários.

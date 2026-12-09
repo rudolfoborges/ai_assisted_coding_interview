@@ -16,9 +16,10 @@ make help      # everything else (codegen, fmt, test, reset-db, verify)
 | File | Purpose |
 |---|---|
 | `AGENTS.md` / `CLAUDE.md` | The agent's map: commands, layer rules, definition of done |
-| `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` | Where code goes; money, errors, validation, tests |
-| `docs/SPEC.template.md`, `docs/features.json`, `docs/PROGRESS.md` | Product spec, vertical slices with pass/fail status, decision log |
-| `.claude/` | Hooks (format on edit, quality gate on stop, state on session start), skills, subagents, `/grill-with-docs` `/spec` `/slice` `/wrap` |
+| `docs/ARCHITECTURE.md`, `docs/CONVENTIONS.md` | Where code goes; errors, validation, tests |
+| `.scratch/<feature>/` | Spec and tickets (local issue tracker, created by `/to-spec` and `/to-tickets`) |
+| `docs/agents/` | Issue tracker and domain-doc rules the skills read |
+| `.claude/` | Hooks (format on edit, quality gate on stop, state on session start) and skills: `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement` |
 | `.claude/skills/THIRD_PARTY_NOTICES.md` | Source, pinned commit and MIT license of the vendored [mattpocock/skills](https://github.com/mattpocock/skills) |
 | `docs/HARNESS.md` | Guide to every harness piece: where it lives and what it is for (pt-BR) |
 | `docs/PLAYBOOK.md` | Interview playbook (pt-BR) |

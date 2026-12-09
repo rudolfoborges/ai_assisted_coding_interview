@@ -7,14 +7,13 @@ This file is a map. Read the linked doc when the task needs it, not up front.
 
 | Need | Read |
 |---|---|
-| What we are building and why | `docs/SPEC.md` (product), `docs/features.json` (slices + status) |
+| What we are building and why | `.scratch/<feature>/spec.md`, tickets in `.scratch/<feature>/issues/` (rules: `docs/agents/issue-tracker.md`) |
 | Where code goes, layer rules | `docs/ARCHITECTURE.md` |
-| Money, errors, validation, pagination, idempotency | `docs/CONVENTIONS.md` |
+| API shape, errors, validation, tests, frontend patterns | `docs/CONVENTIONS.md` |
 | Domain vocabulary: use these words in code, API and UI | `GLOSSARY.md` (if present) |
 | Hard-to-reverse decisions and why | `docs/adr/` (if present) |
-| Decisions and progress so far | `docs/PROGRESS.md` |
 | A complete slice to copy | the `messages` feature (file list in `docs/ARCHITECTURE.md`) |
-| How the harness itself works (hooks, skills, agents, permissions) | `docs/HARNESS.md` |
+| How the harness itself works (hooks, skills, permissions) | `docs/HARNESS.md` |
 
 ## Commands (run from the repo root)
 
@@ -29,24 +28,22 @@ This file is a map. Read the linked doc when the task needs it, not up front.
 
 ## Workflow
 
-1. Work on **one slice at a time** from `docs/features.json`: the lowest id with `"passes": false`.
-2. Build it **vertically**: model → schema → service → REST + GraphQL → tests → `make codegen` → UI → e2e.
-   The `vertical-slice` skill has the step-by-step recipe.
-3. Tests ship in the same change. A slice is done only when its acceptance criteria are covered by tests.
-4. When `make check` is green: set `"passes": true`, add 1–3 lines to `docs/PROGRESS.md`,
-   and commit `feat(<slice-id>): <summary>`.
-5. If a requirement is ambiguous, ask the human. Do not invent scope; park ideas under "Next" in `docs/PROGRESS.md`.
+1. Work on **one ticket at a time** from `.scratch/<feature>/issues/`, blockers first.
+2. Build it **vertically**: model → schema → service → REST + GraphQL → tests → `make codegen` → UI → e2e,
+   copying the files of the `messages` feature listed in `docs/ARCHITECTURE.md`.
+3. Tests ship in the same change. A ticket is done only when its acceptance criteria are covered by tests.
+4. When `make check` is green: set the ticket's `**Status:** done` and commit `feat(<NN>): <summary>`.
+5. If a requirement is ambiguous, ask the human. Do not invent scope; add ideas to the spec's "Out of Scope".
 
-## Definition of done (per slice)
+## Definition of done (per ticket)
 
-- Acceptance criteria from `features.json` are implemented and tested (backend tests always; e2e for the main journey).
+- The ticket's acceptance criteria are implemented and tested (backend tests always; `make e2e` for the main journey).
 - Failures return the standard error envelope with a specific `code`.
 - The UI handles loading, empty and error states, labels every input, and uses no `any`.
 - `make check` is green. No silent TODOs.
 
 ## Hard rules
 
-- Money is **integer cents** (`amount_cents: int`), never float. Format only in the UI (`formatMoney`).
 - Business rules live **only in `services/`**, shared by REST and GraphQL. API modules contain no SQL
   (`tests/test_architecture.py` enforces this).
 - Raise `app.core.errors.*` (`NotFoundError`, `BusinessRuleError`, `ConflictError`, `InvalidInputError`), never `HTTPException`.

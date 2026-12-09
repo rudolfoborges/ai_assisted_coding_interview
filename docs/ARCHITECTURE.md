@@ -29,7 +29,7 @@ Browser ── Next.js (frontend/, :3000)
 
 ## The reference slice: `messages`
 
-Copy these files when adding a feature (the `vertical-slice` skill walks through it):
+Copy these files when adding a feature, in this order (one vertical slice per ticket):
 
 | Step | File |
 |---|---|
@@ -49,7 +49,7 @@ Copy these files when adding a feature (the `vertical-slice` skill walks through
 - `src/features/<feature>/`: operations (`graphql.ts`) and components for one feature.
 - `src/components/ui/`: design-system primitives (AppShell, Card, Button, InputField, SelectField,
   Badge, Alert, EmptyState, ErrorState, Skeleton). Neutral zinc palette; one primary action per view.
-- `src/lib/`: `format.ts` (money/dates), `errors.ts` (error message and code from Apollo), `cn.ts`.
+- `src/lib/`: `format.ts` (dates), `errors.ts` (error message and code from Apollo), `cn.ts`.
 - `src/generated/graphql.ts`: generated typed hooks. Never edit by hand.
 
 ## Decisions and trade-offs (MVP)

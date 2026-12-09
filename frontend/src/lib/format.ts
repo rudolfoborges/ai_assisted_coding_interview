@@ -1,25 +1,4 @@
-/**
- * Display formatting. Money arrives from the API as integer minor units (cents): never floats.
- */
-
-const moneyFormatters = new Map<string, Intl.NumberFormat>();
-
-export function formatMoney(cents: number, currency = "USD"): string {
-  let formatter = moneyFormatters.get(currency);
-  if (!formatter) {
-    formatter = new Intl.NumberFormat("en-US", { style: "currency", currency });
-    moneyFormatters.set(currency, formatter);
-  }
-  return formatter.format(cents / 100);
-}
-
-/** Parse user input like "12.34" or "1,234.5" into integer cents. Returns null when invalid. */
-export function parseMoneyToCents(input: string): number | null {
-  const normalized = input.replace(/[,\s$]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
-  const [whole = "0", fraction = ""] = normalized.split(".");
-  return Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-}
+/** Display formatting for API timestamps (ISO-8601 UTC), shown in the user's locale. */
 
 const dateTimeFormatter = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
