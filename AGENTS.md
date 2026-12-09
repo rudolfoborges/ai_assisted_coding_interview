@@ -14,6 +14,7 @@ This file is a map. Read the linked doc when the task needs it, not up front.
 | Hard-to-reverse decisions and why | `docs/adr/` (if present) |
 | Decisions and progress so far | `docs/PROGRESS.md` |
 | A complete slice to copy | the `messages` feature (file list in `docs/ARCHITECTURE.md`) |
+| How the harness itself works (hooks, skills, agents, permissions) | `docs/HARNESS.md` |
 
 ## Commands (run from the repo root)
 
