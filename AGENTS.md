@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Full-stack MVP workspace: **FastAPI + SQLAlchemy + Strawberry GraphQL** in `backend-python/`,
-**Next.js 15 + Apollo + Tailwind v4** in `frontend/`. `backend-kotlin/` is not used: ignore it.
+**Next.js 15 + Apollo + Tailwind v4** in `frontend/`.
 
 This file is a map. Read the linked doc when the task needs it, not up front.
 

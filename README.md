@@ -1,11 +1,9 @@
 # Brex AI Assisted Interview Playground
 
-This is a monorepo containing both the backend and frontend components for the Brex interview playground - a simple message system to get you started coding.
+A full-stack starter (FastAPI backend + Next.js frontend) set up as a harness for AI-assisted development:
+a coding agent can build vertical slices on its own, with fast, enforced feedback.
 
-## Quick start (agent harness)
-
-This copy is set up as a harness for AI-assisted development with the **Python backend + Next.js frontend**
-(`backend-kotlin/` is not used).
+## Quick start
 
 ```bash
 make setup     # backend .venv + frontend node_modules
@@ -23,198 +21,79 @@ make help      # everything else (codegen, fmt, test, reset-db, verify)
 | `.claude/` | Hooks (format on edit, quality gate on stop, state on session start), skills, subagents, `/spec` `/slice` `/wrap` |
 | `docs/PLAYBOOK.md`, `docs/pesquisa-harness.md` | Interview playbook and the research behind this setup (pt-BR) |
 
-## Project Structure
+## Project structure
 
 ```
-brex-interview-playground/
-├── backend-kotlin/    # Kotlin Spring Boot Backend
-│   ├── src/
-│   │   └── main/
-│   │       ├── kotlin/
-│   │       │   └── brex/interview/
-│   │       │       ├── config/      # Application configuration
-│   │       │       ├── controller/  # REST controllers
-│   │       │       ├── graphql/     # GraphQL resolvers
-│   │       │       ├── model/       # Domain models
-│   │       │       ├── dto/         # Data transfer objects
-│   │       │       ├── repository/  # Data access layer
-│   │       │       └── service/     # Business logic
-│   │       └── resources/
-│   │           ├── graphql/         # GraphQL schema
-│   │           └── schema/          # Database schema
-│   └── test/                        # Test files
-├── backend-python/   # Python FastAPI Backend (Alternative)
-│   ├── src/
-│   │   └── app/
-│   │       ├── api/
-│   │       │   ├── graphql/     # GraphQL schema and resolvers
-│   │       │   └── rest/        # REST API endpoints
-│   │       ├── database/        # Database configuration
-│   │       ├── models/          # SQLAlchemy models
-│   │       └── schemas/         # Pydantic schemas
-│   └── tests/                   # Test files
-└── frontend/        # T3 Stack Frontend
-    ├── src/
-    │   ├── app/              # Next.js app router pages
-    │   ├── components/       # React components
-    │   ├── graphql/         # GraphQL queries and mutations
-    │   ├── lib/             # Utility functions and configurations
-    │   ├── styles/          # Global styles and Tailwind config
-    │   └── types/           # TypeScript type definitions
-    ├── public/              # Static assets
-    └── tests/               # Test files
+├── backend-python/          # FastAPI + SQLAlchemy + Strawberry GraphQL
+│   ├── src/app/
+│   │   ├── api/rest/        # REST routers (thin)
+│   │   ├── api/graphql/     # GraphQL types and resolvers (thin)
+│   │   ├── services/        # business rules, queries, transactions
+│   │   ├── schemas/         # Pydantic contracts
+│   │   ├── models/          # SQLAlchemy models
+│   │   ├── database/        # engine, session, seed
+│   │   └── core/            # settings, domain errors
+│   ├── tests/               # API, architecture and schema-export tests
+│   └── schema.graphql       # exported SDL (make codegen)
+├── frontend/                # Next.js 15 (App Router) + Apollo + Tailwind v4
+│   ├── src/app/             # pages
+│   ├── src/features/        # one folder per feature (operations + components)
+│   ├── src/components/ui/   # design-system primitives
+│   ├── src/lib/             # Apollo client, formatting, error helpers
+│   ├── src/generated/       # typed hooks generated from the SDL
+│   └── e2e/                 # Playwright journeys
+├── docs/
+└── Makefile
 ```
 
-### Backend Options
+Layer rules and the reference `messages` slice are described in `docs/ARCHITECTURE.md`.
 
-You can choose between two backend implementations:
+## Prerequisites
 
-#### Kotlin Spring Boot Backend
-
-The Kotlin backend is a Spring Boot application that provides:
-- REST and GraphQL APIs for simple message operations
-- H2 in-memory database
-- Basic message CRUD functionality
-
-#### Python FastAPI Backend (Alternative)
-
-The Python backend is a FastAPI application that provides:
-- REST and GraphQL APIs for simple message operations
-- SQLAlchemy with SQLite database
-- Strawberry GraphQL integration
-- Pydantic for data validation
-
-### Frontend (T3 Stack)
-
-The frontend is built with the T3 Stack, featuring:
-- Next.js 14 with App Router
-- TypeScript for type safety
-- Tailwind CSS for styling
-- Apollo Client for GraphQL integration
-- GraphQL Code Generator for type-safe GraphQL operations
-
-### Prerequisites
-
-For Kotlin backend:
-- JDK 11 or higher
-- Gradle (for building the project)
-
-For Python backend:
-- Python 3.8 or higher
-- Poetry (for dependency management)
-
-For frontend:
-- Node.js 18 or higher
-- npm or yarn
+- Python 3.11+ and Poetry (backend)
+- Node.js 18+ and npm (frontend)
 
 ## Development
 
-### Running the Backend
+| What | URL |
+|---|---|
+| UI | http://localhost:3000 |
+| REST API + OpenAPI docs | http://localhost:8080/api, http://localhost:8080/docs |
+| GraphQL + GraphiQL | http://localhost:8080/graphql |
 
-#### Option 1: Kotlin Backend
+Run the apps separately with `make dev-backend` and `make dev-frontend`. The backend recreates and seeds
+its SQLite database on every start (no migrations in the MVP); `make reset-db` deletes it.
 
-1. **Build the Project**:
-   ```bash
-   cd backend-kotlin
-   ./gradlew build
-   ```
+### GraphQL types
 
-2. **Run the Application**:
-   ```bash
-   ./gradlew bootRun --console=plain
-   ```
+`make codegen` exports the backend schema to `backend-python/schema.graphql` and regenerates the frontend's
+typed hooks in `frontend/src/generated/graphql.ts`. The backend does not need to be running.
+Run it after any change to the schema or to a `gql` operation; a backend test fails while the export is stale.
 
-3. **Access the Application**:
-   - REST API: `http://localhost:8080/api/`
-      - i.e. `http://localhost:8080/api/messages/latest`
-   - GraphQL API: `http://localhost:8080/graphql`
+Example operations:
 
-#### Option 2: Python Backend
+```graphql
+query {
+  latestMessages(limit: 10) {
+    id
+    content
+    createdAt
+  }
+}
 
-1. **Install Poetry** (if not already installed):
-   ```bash
-   curl -sSL https://install.python-poetry.org | python3 -
-   ```
-
-2. **Install Dependencies**:
-   ```bash
-   cd backend-python
-   poetry install
-   ```
-
-3. **Run the Development Server**:
-   ```bash
-   poetry run uvicorn app.main:app --app-dir src --reload --port 8080   # or: make dev-backend
-   ```
-
-4. **Access the Application**:
-   - REST API: `http://localhost:8080/api/`
-      - i.e. `http://localhost:8080/api/messages/latest`
-   - GraphQL Playground: `http://localhost:8080/graphql`
-
-### Running the Frontend
-
-1. **Install Dependencies**:
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-2. **Start Development Server**:
-   ```bash
-   npm run dev
-   ```
-
-3. **Access the Application**:
-   Visit `http://localhost:3000` to access the application
-
-### GraphQL Development
-
-#### Generating TypeScript Types
-   The project uses GraphQL Code Generator to automatically generate TypeScript types from the GraphQL schema.
-   `make codegen` exports the backend schema to `backend-python/schema.graphql` and regenerates the hooks,
-   so the backend does not need to be running.
-   ```bash
-   make codegen
-   ```
-
-#### Testing GraphQL
-- Access the GraphQL IDE:
-  - For Kotlin backend: `http://localhost:8080/graphiql`
-  - For Python backend: `http://localhost:8080/graphql`
-
-- **Example Query**:
-    ```graphql
-    query {
-      latestMessages(limit: 10) {
-        id
-        content
-        createdAt
-      }
-    }
-    ```
-
-- **Example Mutation**:
-    ```graphql
-    mutation {
-      createMessage {
-        id
-        content
-        createdAt
-      }
-    }
-    ```
-
-### Running Tests
-
-#### Kotlin Backend Tests:
-```bash
-cd backend-kotlin
-./gradlew test
+mutation {
+  createMessage(input: { content: "Hello" }) {
+    id
+    content
+    createdAt
+  }
+}
 ```
 
-#### Python Backend Tests:
+### Tests
+
 ```bash
-cd backend-python
-poetry run pytest
+make test      # backend tests with coverage
+make e2e       # browser journeys (starts the servers if they are not running)
+make verify    # check + e2e: the full definition of done
 ```
