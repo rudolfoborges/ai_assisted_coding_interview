@@ -46,4 +46,4 @@ Messages are written for the end user ("This event is full: 50 of 50 spots taken
 - Every data view handles **loading → error → empty → data**, in that order (see `MessageList.tsx`).
 - Forms: labelled inputs, the submit button disabled while invalid or pending, inline error from the API (`errorMessage`), reset on success.
 - Copy is short and specific ("Post message", not "Submit"). Amounts are right-aligned with `tabular-nums`.
-- Status uses `Badge` tones: success = done/approved, warning = pending, danger = failed/declined.
+- Status uses `Badge` tones with text and icon, never color alone; the tone of each status is in `docs/DESIGN.md`.

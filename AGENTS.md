@@ -10,6 +10,7 @@ This file is a map. Read the linked doc when the task needs it, not up front.
 | What we are building and why | `.scratch/<feature>/spec.md`, tickets in `.scratch/<feature>/issues/` (rules: `docs/agents/issue-tracker.md`) |
 | Where code goes, layer rules | `docs/ARCHITECTURE.md` |
 | API shape, errors, validation, tests, frontend patterns | `docs/CONVENTIONS.md` |
+| UI look: status tones, components, screens, copy, error messages | `docs/DESIGN.md` |
 | Domain vocabulary: use these words in code, API and UI | `GLOSSARY.md` (if present) |
 | Hard-to-reverse decisions and why | `docs/adr/` (if present) |
 | A complete slice to copy | the `messages` feature (file list in `docs/ARCHITECTURE.md`) |
