@@ -24,6 +24,10 @@ Recorte proposto para o MVP: validar a triagem técnica assíncrona, do convite 
 ## /to-tickets
 ![alt text](image-3.png)
 
+
+## /design
+/design com base na spce @.scratch/avaliacao-tecnica/spec.md e nas issues @.scratch/avaliacao-tecnica/issues/ crie o design system e os protótipos das telas
+
 ## Loop
 
 ```
